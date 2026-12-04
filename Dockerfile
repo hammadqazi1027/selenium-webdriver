@@ -1,30 +1,20 @@
-# Use official Python base image
-FROM python:3.8-slim
+FROM python:3.11-slim
 
-# Set working directory
-WORKDIR /app
+ENV DEBIAN_FRONTEND=noninteractive
 
-# Set environment variables to disable interactive prompts
-# ENV DEBIAN_FRONTEND=noninteractive
-
-# Install system dependencies and Chrome dependencies
-RUN apt update && apt install -y \
-    wget \
-    unzip \
-    && wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
-    && apt-get install ./google-chrome-stable_current_amd64.deb -y \
-    && wget https://storage.googleapis.com/chrome-for-testing-public/147.0.7727.137/linux64/chromedriver-linux64.zip \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        wget unzip ca-certificates \
+    && wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+    && apt-get install -y ./google-chrome-stable_current_amd64.deb \
+    && CHROME_VERSION=$(google-chrome --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+') \
+    && echo "Chrome version: $CHROME_VERSION" \
+    && wget -q "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chromedriver-linux64.zip" \
     && unzip chromedriver-linux64.zip \
     && mv chromedriver-linux64/chromedriver /usr/bin/chromedriver \
-    #&& chown root:root /usr/bin/chromedriver \
     && chmod +x /usr/bin/chromedriver \
-    && apt install python3-pip -y \
-    && pip install selenium --break-system-packages \
-    #&& pip install webdriver-manager --break-system-packages \
-    && rm chromedriver-linux64.zip google-chrome-stable_current_amd64.deb
+    && rm -rf chromedriver-linux64 chromedriver-linux64.zip google-chrome-stable_current_amd64.deb \
+    && pip install --no-cache-dir selenium
 
-# Copy selenium testcase code
+WORKDIR /app
 COPY firsttest.py .
-
-# Run the application
 CMD ["python", "firsttest.py"]
